@@ -1,0 +1,143 @@
+local P, RS, UIS, CG = game:GetService("Players"), game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("CoreGui")
+local Plr = P.LocalPlayer
+local PGui = Plr:WaitForChild("PlayerGui")
+local Spd, Fly, Conn = 90, false, nil
+local St = {F=false, B=false, L=false, R=false, U=false, D=false}
+
+local GP = (gethui and gethui()) or CG or PGui
+if GP:FindFirstChild("NTPlane") then GP.NTPlane:Destroy() end
+
+local Gui = Instance.new("ScreenGui", GP)
+Gui.Name, Gui.ResetOnSpawn = "NTPlane", false
+
+local Box = Instance.new("Frame", Gui)
+Box.Size, Box.Position, Box.BackgroundTransparency = UDim2.fromOffset(140, 90), UDim2.new(0, 20, 0.35, 0), 1
+
+local Btn = Instance.new("TextButton", Box)
+Btn.Size, Btn.BackgroundColor3, Btn.TextColor3 = UDim2.new(1, 0, 0, 46), Color3.fromRGB(220, 40, 40), Color3.new(1, 1, 1)
+Btn.Font, Btn.TextSize, Btn.Text, Btn.AutoButtonColor = Enum.Font.GothamBold, 15, "Nam Tran", false
+Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 12)
+
+local Bar = Instance.new("Frame", Box)
+Bar.Size, Bar.Position, Bar.BackgroundColor3, Bar.BackgroundTransparency = UDim2.new(1, 0, 0, 36), UDim2.fromOffset(0, 52), Color3.fromRGB(25, 25, 35), 0.2
+Instance.new("UICorner", Bar).CornerRadius = UDim.new(0, 10)
+
+local Min = Instance.new("TextButton", Bar)
+Min.Size, Min.BackgroundColor3, Min.TextColor3, Min.Font, Min.TextSize, Min.Text = UDim2.fromOffset(36, 36), Color3.fromRGB(45, 45, 60), Color3.new(1, 1, 1), Enum.Font.GothamBold, 18, "-"
+Instance.new("UICorner", Min).CornerRadius = UDim.new(0, 10)
+
+local SBox = Instance.new("TextBox", Bar)
+SBox.Size, SBox.Position, SBox.BackgroundTransparency = UDim2.new(1, -72, 1, 0), UDim2.fromOffset(36, 0), 1
+SBox.TextColor3, SBox.Font, SBox.TextSize, SBox.Text, SBox.ClearTextOnFocus = Color3.fromRGB(255, 220, 80), Enum.Font.GothamBold, 14, "90", false
+
+local Pls = Instance.new("TextButton", Bar)
+Pls.Size, Pls.Position, Pls.BackgroundColor3, Pls.TextColor3, Pls.Font, Pls.TextSize, Pls.Text = UDim2.fromOffset(36, 36), UDim2.new(1, -36, 0, 0), Color3.fromRGB(45, 45, 60), Color3.new(1, 1, 1), Enum.Font.GothamBold, 18, "+"
+Instance.new("UICorner", Pls).CornerRadius = UDim.new(0, 10)
+
+local function SetS(v) Spd = math.clamp(v, 20, 500) SBox.Text = tostring(Spd) end
+Min.MouseButton1Click:Connect(function() SetS(Spd - 20) end)
+Pls.MouseButton1Click:Connect(function() SetS(Spd + 20) end)
+SBox.FocusLost:Connect(function() local n = tonumber(SBox.Text) SetS(n and math.floor(n) or Spd) end)
+
+local Alt = Instance.new("Frame", Gui)
+Alt.Size, Alt.Position, Alt.BackgroundTransparency, Alt.Visible = UDim2.fromOffset(72, 130), UDim2.new(1, -90, 0.45, -65), 1, false
+
+local function MkAlt(txt, y, k)
+    local b = Instance.new("TextButton", Alt)
+    b.Size, b.Position, b.BackgroundColor3, b.BackgroundTransparency = UDim2.fromOffset(72, 56), UDim2.fromOffset(0, y), Color3.fromRGB(30, 30, 45), 0.2
+    b.TextColor3, b.Font, b.TextSize, b.Text, b.AutoButtonColor = Color3.new(1, 1, 1), Enum.Font.GothamBold, 14, txt, false
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 12)
+    b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then St[k] = true b.BackgroundColor3 = Color3.fromRGB(40, 200, 60) end end)
+    b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then St[k] = false b.BackgroundColor3 = Color3.fromRGB(30, 30, 45) end end)
+    return b
+end
+local UpB, DnB = MkAlt("LÊN", 0, "U"), MkAlt("XUỐNG", 70, "D")
+
+local dIn, dSt, sPos, mv = nil, nil, nil, false
+Btn.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then dIn, mv, dSt, sPos = i, false, i.Position, Box.Position end end)
+UIS.InputChanged:Connect(function(i)
+    if i == dIn and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+        local d = i.Position - dSt
+        if d.Magnitude > 10 then mv = true end
+        Box.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + d.X, sPos.Y.Scale, sPos.Y.Offset + d.Y)
+    end
+end)
+
+local Hk = {}
+local function Hook()
+    for _, o in ipairs(PGui:GetDescendants()) do
+        if (o:IsA("TextButton") or o:IsA("ImageButton")) and not Hk[o] then
+            local n, t, k = o.Name:lower(), o:IsA("TextButton") and o.Text:lower() or "", nil
+            if n:find("gas") or n:find("accel") or n:find("forward") or n:find("throttle") or n=="w" or n=="up" or t=="w" or t=="gas" then k="F"
+            elseif n:find("brake") or n:find("rev") or n:find("back") or n=="s" or n=="down" or t=="s" then k="B"
+            elseif n:find("left") or n=="a" or t=="a" or t=="<" then k="L"
+            elseif n:find("right") or n=="d" or t=="d" or t==">" then k="R" end
+            if k then
+                Hk[o] = true
+                o.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then St[k] = true end end)
+                o.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then St[k] = false end end)
+            end
+        end
+    end
+end
+
+local function GetCar()
+    local h = Plr.Character and Plr.Character:FindFirstChildOfClass("Humanoid")
+    if not h or not h.SeatPart then return nil, nil end
+    local s = h.SeatPart
+    return s, s:FindFirstAncestorOfClass("Model")
+end
+
+local function Stop()
+    Fly, Btn.BackgroundColor3, Btn.Text, Alt.Visible = false, Color3.fromRGB(220, 40, 40), "Nam Tran", false
+    for k in pairs(St) do St[k] = false end
+    UpB.BackgroundColor3, DnB.BackgroundColor3 = Color3.fromRGB(30, 30, 45), Color3.fromRGB(30, 30, 45)
+    if Conn then Conn:Disconnect() Conn = nil end
+end
+
+local function Start()
+    local seat, model = GetCar()
+    if not seat then Stop() return end
+    Hook()
+    Fly, Btn.BackgroundColor3, Btn.Text, Alt.Visible = true, Color3.fromRGB(40, 200, 60), "Nam Tran", true
+
+    local startCF = model and model:GetPivot() or seat.CFrame
+    local _, yaw, _ = startCF:ToEulerAnglesYXZ()
+    local curPos = startCF.Position
+
+    Conn = RS.Heartbeat:Connect(function(dt)
+        local cs, cm = GetCar()
+        local h = Plr.Character and Plr.Character:FindFirstChildOfClass("Humanoid")
+        if not Fly or not cs or not h then Stop() return end
+
+        local f = (St.F and 1 or 0) - (St.B and 1 or 0)
+        local r = (St.R and 1 or 0) - (St.L and 1 or 0)
+        local u = (St.U and 1 or 0) - (St.D and 1 or 0)
+        if f == 0 and r == 0 and cs:IsA("VehicleSeat") then f, r = cs.ThrottleFloat, cs.SteerFloat end
+
+        if math.abs(r) > 0.05 then yaw = yaw - (r * 2.2 * dt) end
+        local flatCF = CFrame.new(curPos) * CFrame.Angles(0, yaw, 0)
+        local move = (flatCF.LookVector * (f * Spd * dt)) + Vector3.new(0, u * Spd * dt, 0)
+        curPos = curPos + move
+        local nextCF = CFrame.new(curPos) * CFrame.Angles(0, yaw, 0)
+
+        -- Triệt tiêu vận tốc rơi trên các chi tiết xe mà KHÔNG dùng Anchored hay BodyMover
+        if cm then
+            for _, p in ipairs(cm:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    p.AssemblyLinearVelocity = Vector3.new(0, 0.5, 0)
+                    p.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+            cm:PivotTo(nextCF)
+        else
+            cs.AssemblyLinearVelocity = Vector3.new(0, 0.5, 0)
+            cs.AssemblyAngularVelocity = Vector3.zero
+            cs.CFrame = nextCF
+        end
+    end)
+end
+
+UIS.InputEnded:Connect(function(i)
+    if i == dIn then dIn = nil if not mv then if Fly then Stop() else Start() end end end
+end)
